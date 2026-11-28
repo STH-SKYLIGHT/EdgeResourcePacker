@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "网页资源打包器",
+  "version": "0.1.0",
+  "description": "在开发者工具中收集网页已加载的前端资源，并按网址路径导出 ZIP。",
+  "devtools_page": "devtools.html"
+}

@@ -57,24 +57,24 @@ export function relativeReference(from, to) {
   return "../".repeat(parent.length) + target.map(encodeURIComponent).join("/");
 }
 
-export function localReference(value, baseUrl, currentPath, paths) {
+export function localReference(value, baseUrl, currentPath, paths, absolute = false) {
   if (!value || /^\s*(?:#|data:|blob:|javascript:|mailto:|tel:)/i.test(value)) return value;
   try {
     const url = new URL(value, baseUrl), hash = url.hash;
     url.hash = "";
     const target = paths.get(url.href);
-    return target ? relativeReference(currentPath, target) + hash : url.href + hash;
+    return target ? (absolute ? "/" + target.split("/").map(encodeURIComponent).join("/") : relativeReference(currentPath, target)) + hash : url.href + hash;
   } catch { return value; }
 }
 
-export function rewriteCss(text, baseUrl, currentPath, paths) {
-  const rewrite = value => localReference(value, baseUrl, currentPath, paths);
+export function rewriteCss(text, baseUrl, currentPath, paths, absolute = false) {
+  const rewrite = value => localReference(value, baseUrl, currentPath, paths, absolute);
   return text.replace(/url\(\s*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|([^\s)'"\r\n]+))\s*\)/gi,
     (all, double, single, bare) => "url(" + JSON.stringify(rewrite(double ?? single ?? bare)) + ")")
     .replace(/(@import\s+)(["'])(.*?)\2/gi, (all, prefix, quote, value) => prefix + JSON.stringify(rewrite(value)));
 }
 
-export function rewriteHtml(text, baseUrl, currentPath, paths) {
+export function rewriteHtml(text, baseUrl, currentPath, paths, absolute = false) {
   const document = new DOMParser().parseFromString(text, "text/html");
   const base = document.querySelector("base[href]");
   if (base) { try { baseUrl = new URL(base.getAttribute("href"), baseUrl).href; } catch {} }
@@ -88,18 +88,18 @@ export function rewriteHtml(text, baseUrl, currentPath, paths) {
     for (const attribute of ["src", "href", "poster", "data"]) {
       if (!node.hasAttribute(attribute) || attribute === "data" && node.tagName !== "OBJECT") continue;
       const original = node.getAttribute(attribute);
-      const replacement = localReference(original, baseUrl, currentPath, paths);
+      const replacement = localReference(original, baseUrl, currentPath, paths, absolute);
       node.setAttribute(attribute, replacement);
       if (replacement !== original) { node.removeAttribute("integrity"); node.removeAttribute("crossorigin"); }
     }
     if (node.hasAttribute("srcset") && !node.getAttribute("srcset").includes("data:")) {
       node.setAttribute("srcset", node.getAttribute("srcset").split(",").map(candidate => {
         const [url, ...descriptor] = candidate.trim().split(/\s+/);
-        return [localReference(url, baseUrl, currentPath, paths), ...descriptor].join(" ");
+        return [localReference(url, baseUrl, currentPath, paths, absolute), ...descriptor].join(" ");
       }).join(", "));
     }
-    if (node.hasAttribute("style")) node.setAttribute("style", rewriteCss(node.getAttribute("style"), baseUrl, currentPath, paths));
-    if (node.tagName === "STYLE") node.textContent = rewriteCss(node.textContent, baseUrl, currentPath, paths);
+    if (node.hasAttribute("style")) node.setAttribute("style", rewriteCss(node.getAttribute("style"), baseUrl, currentPath, paths, absolute));
+    if (node.tagName === "STYLE") node.textContent = rewriteCss(node.textContent, baseUrl, currentPath, paths, absolute);
   }
   return "<!doctype html>\n" + document.documentElement.outerHTML;
 }

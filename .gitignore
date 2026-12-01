@@ -1,0 +1,5 @@
+node_modules/
+downloads/
+.browser-temp/
+*.log
+.test-temp-*/

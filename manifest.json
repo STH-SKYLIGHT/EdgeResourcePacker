@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网页资源打包器",
-  "version": "0.1.0",
-  "description": "在开发者工具中收集网页已加载的前端资源，并按网址路径导出 ZIP。",
+  "version": "0.2.0",
+  "description": "开发者工具资源导出；工具目录另含可自动加载网页、补抓静态依赖的 Node.js 命令行入口。",
   "devtools_page": "devtools.html"
 }
